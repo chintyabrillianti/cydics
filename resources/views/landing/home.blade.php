@@ -179,7 +179,7 @@ padding:12px;">
                                 Penerima Bantuan Aktif
                             </small>
 
-                            <h1 class="fw-bold mt-3 mb-2 text-cydics counter" data-target="{{ $totalPenerima }}"
+                            <h1 class="fw-bold mt-3 mb-2 text-cydics counter counter-penerima-aktif" data-target="{{ $totalPenerima }}"
                                 style="font-size:72px;">
                                 0
                             </h1>
@@ -1198,8 +1198,32 @@ flex-wrap">
 <script>
 window.addEventListener("load", () => {
 
+    document.querySelectorAll(".counter-penerima-aktif").forEach(counter => {
+        if (counter.dataset.animationStarted === "true") return;
+        counter.dataset.animationStarted = "true";
+
+        const target = Number(counter.dataset.target);
+        const duration = 1000;
+        let startTime;
+
+        counter.innerText = "0";
+
+        const animate = timestamp => {
+            if (startTime === undefined) startTime = timestamp;
+
+            const progress = Math.min((timestamp - startTime) / duration, 1);
+            const current = progress === 1 ? target : Math.floor(target * progress);
+
+            counter.innerText = current.toLocaleString("id-ID");
+
+            if (progress < 1) requestAnimationFrame(animate);
+        };
+
+        requestAnimationFrame(animate);
+    });
+
     // Counter angka biasa
-    document.querySelectorAll(".counter").forEach(counter => {
+    document.querySelectorAll(".counter:not(.counter-penerima-aktif)").forEach(counter => {
 
     const target = parseInt(counter.dataset.target);
     let current = 0;
