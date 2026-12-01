@@ -179,7 +179,7 @@ padding:12px;">
                                 Penerima Bantuan Aktif
                             </small>
 
-                            <h1 class="fw-bold mt-3 mb-2 text-cydics counter counter-penerima-aktif" data-target="{{ $totalPenerima }}"
+                            <h1 class="fw-bold mt-3 mb-2 text-cydics counter" data-target="{{ $totalPenerima }}"
                                 style="font-size:72px;">
                                 0
                             </h1>
@@ -1196,76 +1196,74 @@ flex-wrap">
     document.documentElement.style.scrollBehavior = "smooth";
 </script>
 <script>
-window.addEventListener("load", () => {
+(() => {
+    const duration = 1000;
 
-    document.querySelectorAll(".counter-penerima-aktif").forEach(counter => {
-        if (counter.dataset.animationStarted === "true") return;
-        counter.dataset.animationStarted = "true";
+    const formatValue = (value, isRupiah) => {
+        const formatted = value.toLocaleString("id-ID");
+        return isRupiah ? `Rp ${formatted}` : formatted;
+    };
 
-        const target = Number(counter.dataset.target);
-        const duration = 1000;
-        let startTime;
+    const getTarget = element => {
+        const rawTarget = element.dataset.target;
 
-        counter.innerText = "0";
-
-        const animate = timestamp => {
-            if (startTime === undefined) startTime = timestamp;
-
-            const progress = Math.min((timestamp - startTime) / duration, 1);
-            const current = progress === 1 ? target : Math.floor(target * progress);
-
-            counter.innerText = current.toLocaleString("id-ID");
-
-            if (progress < 1) requestAnimationFrame(animate);
-        };
-
-        requestAnimationFrame(animate);
-    });
-
-    // Counter angka biasa
-    document.querySelectorAll(".counter:not(.counter-penerima-aktif)").forEach(counter => {
-
-    const target = parseInt(counter.dataset.target);
-    let current = 0;
-
-    const timer = setInterval(() => {
-
-        current++;
-
-        counter.innerText = current.toLocaleString("id-ID");
-
-        if (current >= target) {
-            clearInterval(timer);
+        if (typeof rawTarget !== "string" || rawTarget.trim() === "") {
+            return 0;
         }
 
-    }, 120); // makin besar makin pelan
+        const target = Number(rawTarget);
+        return Number.isSafeInteger(target) && target >= 0 ? target : 0;
+    };
 
-});
+    const animateCounter = (element, isRupiah) => {
+        if (element.dataset.counterAnimationStarted === "true") {
+            return;
+        }
 
-    // Counter rupiah
-    document.querySelectorAll(".counter-rupiah").forEach(counter => {
+        element.dataset.counterAnimationStarted = "true";
 
-        const target = parseInt(counter.dataset.target) || 0;
-        let current = 0;
+        const target = getTarget(element);
+        element.textContent = formatValue(0, isRupiah);
 
-        const speed = Math.max(1000, Math.ceil(target / 80));
+        if (target === 0) {
+            return;
+        }
 
-        const timer = setInterval(() => {
+        let startTime = null;
 
-            current += speed;
-
-            if (current >= target) {
-                current = target;
-                clearInterval(timer);
+        const update = timestamp => {
+            if (startTime === null) {
+                startTime = timestamp;
             }
 
-            counter.innerText = "Rp " + current.toLocaleString("id-ID");
+            const progress = Math.min((timestamp - startTime) / duration, 1);
+            const easedProgress = 1 - Math.pow(1 - progress, 3);
+            const current = progress === 1
+                ? target
+                : Math.min(target, Math.round(target * easedProgress));
 
-        }, 20);
+            element.textContent = formatValue(current, isRupiah);
 
-    });
+            if (progress < 1) {
+                requestAnimationFrame(update);
+            }
+        };
 
-});
+        requestAnimationFrame(update);
+    };
+
+    const startCounters = () => {
+        document.querySelectorAll(".counter, .counter-rupiah").forEach(element => {
+            animateCounter(element, element.classList.contains("counter-rupiah"));
+        });
+    };
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", startCounters, { once: true });
+    } else {
+        startCounters();
+    }
+})();
 </script>
 </body>
 
